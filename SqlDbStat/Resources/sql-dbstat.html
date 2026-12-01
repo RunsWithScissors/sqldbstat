@@ -391,8 +391,10 @@ function fileFlags(file, volume){
   if(growth != null && volume && growth > volume.freeKB) flags.push({ text:"Next growth won't fit on the drive", level:'problem' });
 
   if(file.maxSizeKB != null){
-    const roomToMax = file.maxSizeKB - file.sizeKB;
-    if((growth != null && roomToMax < growth) || roomToMax < file.maxSizeKB * NEAR_MAX_PCT / 100)
+    // Room left before the cap, counted from what the file actually holds (its size when
+    // used space is unknown). A file that can't grow but is mostly empty isn't near its max.
+    const roomToMax = file.maxSizeKB - (file.usedKB ?? file.sizeKB);
+    if((growth != null && roomToMax < growth) || roomToMax <= file.maxSizeKB * NEAR_MAX_PCT / 100)
       flags.push({ text:'Near max size', level:'problem' });
   }
 
@@ -422,13 +424,21 @@ const MS_PER_DAY = 86400000;
 /* Checks an earlier scan before comparing. Returns { model } or { error }. */
 function checkBaseline(currentModel, baselineInput){
   if(!currentModel || currentModel.isLegacy) return { error:'Compare needs a scan from SSMS on screen, not pasted rows.' };
+  if(isNaN(Date.parse(currentModel.scannedAtUtc))) return { error:'The scan on screen has no scan time, so it can\'t be compared.' };
   let model;
   try { model = normalizeInput(baselineInput); }
   catch(e){ return { error:'Could not read that scan: ' + e.message }; }
   if(model.isLegacy) return { error:'Compare needs a SQL DbStat scan (a JSON export or a saved scan), not pasted rows.' };
+  if(isNaN(Date.parse(model.scannedAtUtc))) return { error:'That scan has no scan time, so it can\'t be compared.' };
   if(Date.parse(model.scannedAtUtc) > Date.parse(currentModel.scannedAtUtc))
     return { error:'That scan is newer than the one on screen. Pick an earlier one.' };
   return { model };
+}
+
+/* Saved scans worth offering for Compare: strictly older than the scan on screen. */
+function earlierScans(list, currentModel){
+  const now = Date.parse(currentModel && currentModel.scannedAtUtc);
+  return (list||[]).filter(e => e && Date.parse(e.scannedAtUtc) < now);
 }
 
 // Databases that were actually scanned (skipped ones had no tables to compare).
@@ -802,7 +812,7 @@ function hideTip(){ tip.style('opacity',0); }
 
 // Table-level growth rows (parts show their table's growth).
 function growthRows(entry){
-  const since = BASELINE.scannedAtUtc.slice(0,10);
+  const since = escapeHtml(BASELINE.scannedAtUtc.slice(0,10));
   if(!entry) return row('Growth', 'not compared (database not in the ' + since + ' scan)');
   if(entry.isNew) return row('Was (' + since + ')', 'not there — new table') + row('Now (table)', fmtBytes(entry.nowKB));
   const delta = entry.nowKB - entry.wasKB;
@@ -1049,12 +1059,12 @@ function clearBaseline(){
 // Host answers {type:'listHistory'} with the saved scans of this server, newest first.
 window.onHostHistory = function(list){
   const menu = d3.select('#compare-menu').html('');
-  const earlier = (list||[]).filter(e=>!MODEL || e.scannedAtUtc!==MODEL.scannedAtUtc);
+  const earlier = earlierScans(list, MODEL);
   if(!earlier.length) menu.append('div').attr('class','empty').text('No earlier scans of this server yet.');
   for(const e of earlier){
     menu.append('button').attr('data-id', e.id)
       .text(`${e.scannedAtUtc.slice(0,16).replace('T',' ')} UTC · ${e.scope} · ${fmtNum(e.tableCount)} tables`)
-      .on('click', ()=>{ closeCompareMenu(); host().postMessage(JSON.stringify({type:'loadHistory', id:e.id})); });
+      .on('click', ()=>{ closeCompareMenu(); host().postMessage(JSON.stringify({type:'loadHistory', id:e.id, server:MODEL.server})); });
   }
   addPickFile(menu);
 };
@@ -1080,7 +1090,8 @@ document.getElementById('compare-btn').onclick = e=>{
     const menu = d3.select('#compare-menu').html('');
     if(host()){
       menu.append('div').attr('class','empty').text('Loading saved scans…');
-      host().postMessage(JSON.stringify({type:'listHistory'}));
+      // The server of the scan on screen (it may be an export of another server, not the last SSMS scan).
+      host().postMessage(JSON.stringify({type:'listHistory', server:MODEL.server}));
     } else {
       menu.append('div').attr('class','empty').text('Saved scans are only listed inside SSMS.');
       addPickFile(menu);

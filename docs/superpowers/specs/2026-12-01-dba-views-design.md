@@ -154,8 +154,12 @@ One connection, as today. Changes:
 
 | Page sends | Host does |
 |---|---|
-| `{type:'listHistory'}` | calls `window.onHostHistory([{id, scannedAtUtc, scope, tableCount}])` for the current server, newest first |
-| `{type:'loadHistory', id}` | calls `window.onHostBaseline(snapshot)` |
+| `{type:'listHistory', server}` | calls `window.onHostHistory([{id, scannedAtUtc, scope, tableCount}])` for that server (the scan on screen), newest first; the page offers only scans older than the one on screen |
+| `{type:'loadHistory', id, server}` | calls `window.onHostBaseline(snapshot)`, or `onHostBaseline(null, message)` when the file is missing or isn't valid JSON |
+
+A server name of `.` or blank is stored under `_local`. Only permission errors (229, 297,
+300) turn off index usage for the rest of a scan; other usage errors affect one database.
+If the connection drops, the scan keeps what it measured and lists the rest as skipped.
 
 "Pick a file…" uses the page's own file input (already used by paste mode). In a plain browser,
 with no host, Compare offers only "Pick a file…".
@@ -192,7 +196,7 @@ each database's color.
   | Percent growth | `growthPercent` set | warning |
   | Tiny growth | fixed growth < 64 MB | warning |
   | Next growth won't fit on the drive | next growth > drive free | problem |
-  | Near max size | free-to-max < next growth, or < 10% of max | problem |
+  | Near max size | room to max < next growth, or ≤ 10% of max. Room is counted from used space (size when used is unknown), so a file that can't grow but is mostly empty isn't flagged. (Changed after review.) | problem |
   | Log nearly full | log used > 90% | problem |
   | Log mostly empty | log ≥ 1 GB and used < 10% | warning |
 
@@ -260,7 +264,10 @@ Export CSV keeps today's table-level columns, with `UnusedKB` renamed `EmptyKB`.
   resizing stops.
 
 ## 12. Verification
-- `dotnet build`/MSBuild **Debug and Release** must pass. No automated tests are run (Ben's rule).
+- `dotnet build`/MSBuild **Debug and Release** must pass.
+- Automated tests are run for this project: Ben allowed it on 2026-12-01 because none of them
+  send email or change data, and none connect to SQL Server. `dotnet test` (xUnit) covers the
+  C# rules and history; `node --test tests/page/` covers the page's logic.
 - Page logic is checked with a browser-openable test page that loads a fake v2 snapshot and a
   fake baseline (headless browsers don't run on this machine).
 - Ben checks in SSMS 22: Tables, Files, Compare against a saved scan, skipped-database hover,

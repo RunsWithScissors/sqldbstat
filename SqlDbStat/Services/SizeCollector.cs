@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -71,8 +72,9 @@ namespace SqlDbStat.Services
                     : new List<string> { singleDatabase };
 
                 bool usageReadable = true;
-                foreach (var db in databases)
+                for (int i = 0; i < databases.Count; i++)
                 {
+                    string db = databases[i];
                     ct.ThrowIfCancellationRequested();
                     progress?.Report($"Measuring {db}…");
                     try
@@ -80,9 +82,12 @@ namespace SqlDbStat.Services
                         conn.ChangeDatabase(db);
 
                         var tablesByObject = await ReadIndexSizesAsync(conn, db, ct).ConfigureAwait(false);
-                        usageReadable = usageReadable
-                            && await TryApplyUsageAsync(conn, tablesByObject, ct).ConfigureAwait(false);
-                        if (!usageReadable) ClearUsage(tablesByObject.Values);
+                        var usage = usageReadable
+                            ? await TryApplyUsageAsync(conn, tablesByObject, ct).ConfigureAwait(false)
+                            : UsageResult.PermissionDenied;
+                        // A permission error holds for every database; anything else only for this one.
+                        if (usage == UsageResult.PermissionDenied) usageReadable = false;
+                        if (usage != UsageResult.Read) ClearUsage(tablesByObject.Values);
 
                         var files = await ReadDatabaseFilesAsync(conn, db, fileDrives, ct).ConfigureAwait(false);
 
@@ -91,11 +96,20 @@ namespace SqlDbStat.Services
                         snapshot.Files.AddRange(files);
                         snapshot.Databases.Add(new DatabaseEntry { Name = db });
                     }
-                    catch (SqlException ex)
+                    catch (Exception ex) when (ex is SqlException || (ex is InvalidOperationException && conn.State != ConnectionState.Open))
                     {
-                        string reason = SnapshotMath.SkipReason(ex.Number, ex.Message);
+                        string reason = ex is SqlException sqlEx ? SnapshotMath.SkipReason(sqlEx.Number, sqlEx.Message) : ex.Message;
                         progress?.Report($"Skipped {db}: {reason}");
                         snapshot.Databases.Add(new DatabaseEntry { Name = db, Skipped = reason });
+
+                        // A severe error closes the connection. Keep what was measured and list
+                        // the rest as skipped, instead of failing the whole scan.
+                        if (conn.State != ConnectionState.Open)
+                        {
+                            SnapshotMath.SkipRemaining(snapshot.Databases, databases.Skip(i + 1));
+                            progress?.Report($"Lost the connection to {snapshot.Server}; showing what was measured.");
+                            break;
+                        }
                         snapshot.Files.AddRange(await TryReadMasterFilesAsync(conn, db, fileDrives, ct).ConfigureAwait(false));
                     }
                 }
@@ -195,8 +209,10 @@ namespace SqlDbStat.Services
             return tables;
         }
 
-        // Returns false when usage can't be read (no VIEW SERVER STATE).
-        private static async Task<bool> TryApplyUsageAsync(SqlConnection conn, Dictionary<int, TableEntry> tables, CancellationToken ct)
+        private enum UsageResult { Read, Unavailable, PermissionDenied }
+
+        // A lock timeout or a closed connection is not caught here: those skip the database.
+        private static async Task<UsageResult> TryApplyUsageAsync(SqlConnection conn, Dictionary<int, TableEntry> tables, CancellationToken ct)
         {
             var usage = new Dictionary<(int, int), (long Seeks, long Scans, long Lookups, long Writes)>();
             try
@@ -206,9 +222,9 @@ namespace SqlDbStat.Services
                     while (await r.ReadAsync(ct).ConfigureAwait(false))
                         usage[(r.GetInt32(0), r.GetInt32(1))] = (r.GetInt64(2), r.GetInt64(3), r.GetInt64(4), r.GetInt64(5));
             }
-            catch (SqlException ex) when (ex.Number != SnapshotMath.LOCK_TIMEOUT_ERROR)
+            catch (SqlException ex) when (ex.Number != SnapshotMath.LOCK_TIMEOUT_ERROR && conn.State == ConnectionState.Open)
             {
-                return false;
+                return SnapshotMath.IsPermissionError(ex.Number) ? UsageResult.PermissionDenied : UsageResult.Unavailable;
             }
 
             foreach (var pair in tables)
@@ -224,7 +240,7 @@ namespace SqlDbStat.Services
                     index.Writes = u.Writes;
                 }
             }
-            return true;
+            return UsageResult.Read;
         }
 
         private static void ClearUsage(IEnumerable<TableEntry> tables)
