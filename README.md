@@ -7,7 +7,7 @@ your server, in the style of WinDirStat and WizTree. Every table is a box, sized
 space it uses. Big tables jump out at once, so you can see what is filling your disks
 without writing a single query.
 
-- Works on **SSMS 22** and **SSMS 21**
+- Works on **SSMS 22**
 - Uses the connection you already have open in Object Explorer — no extra login
 - **Read-only.** It only reads catalog views and DMVs. It never changes your data.
 - Works against SQL Server 2012 and later
@@ -99,7 +99,7 @@ show as unknown, and no index is flagged as never read.
 
 ## Requirements
 
-- SQL Server Management Studio **22** or **21** (64-bit)
+- SQL Server Management Studio **22** (64-bit)
 - Microsoft Edge **WebView2 Runtime** (already on Windows 11 and most Windows 10 machines)
 - .NET Framework 4.7.2 or later (comes with SSMS)
 
@@ -108,14 +108,13 @@ show as unknown, and no index is flagged as never read.
 > **Note:** Double-clicking the `.vsix` file will **not** install it into SSMS. The VSIX
 > installer only knows about Visual Studio, not SSMS. Use the script below instead.
 
-1. Get the `.vsix` for your SSMS version — download it from
+1. Get `SqlDbStat-ssms22.vsix` — download it from
    [Releases](https://github.com/RunsWithScissors/sqldbstat/releases) or build it (see below).
 2. Open PowerShell **as Administrator** (it writes under Program Files).
 3. From the repository folder, run:
 
    ```powershell
-   .\install-ssms.ps1               # SSMS 22
-   .\install-ssms.ps1 -Version 21   # SSMS 21
+   .\install-ssms.ps1
    ```
 
 4. Restart SSMS.
@@ -129,18 +128,15 @@ and refreshes SSMS's extension cache. If SSMS is installed somewhere else, pass
 **Uninstall:**
 
 ```powershell
-.\install-ssms.ps1 -Uninstall               # SSMS 22
-.\install-ssms.ps1 -Uninstall -Version 21   # SSMS 21
+.\install-ssms.ps1 -Uninstall
 ```
-
-You can install into SSMS 21 and 22 side by side. Each has its own Extensions folder.
 
 ## Build from source
 
 You need:
 
 - **Visual Studio 2022 or 2026** with the **Visual Studio extension development** workload
-- The SSMS version you are building for, installed on the same machine. The build
+- SSMS 22, installed on the same machine. The build
   references a few DLLs straight from the SSMS install folder. They are not shipped in
   the extension, because SSMS supplies them at runtime.
 
@@ -149,20 +145,19 @@ Then:
 ```powershell
 git clone https://github.com/RunsWithScissors/sqldbstat.git
 cd sqldbstat
-.\build-all.ps1                 # builds for every SSMS version installed
-.\build-all.ps1 -Versions 22    # just SSMS 22
+.\build-all.ps1
 ```
 
-This writes `dist\SqlDbStat-ssms22.vsix` (and `-ssms21.vsix` if SSMS 21 is installed).
+This writes `dist\SqlDbStat-ssms22.vsix`.
 
-To build one version by hand:
+To build by hand:
 
 ```powershell
-msbuild SqlDbStat\SqlDbStat.Sdk.csproj -restore /p:Configuration=Release /p:SsmsVersion=22
+msbuild SqlDbStat\SqlDbStat.Sdk.csproj -restore /p:Configuration=Release
 ```
 
-If SSMS is not in the default location, pass `-Ssms22Dir` / `-Ssms21Dir` to
-`build-all.ps1`, or `/p:Ssms22Dir=...` to msbuild.
+If SSMS 22 is not in the default location, pass `-Ssms22Dir` to `build-all.ps1`, or
+`/p:Ssms22Dir=...` to msbuild.
 
 You can also open `SqlDbStat\SqlDbStat.Sdk.csproj` in Visual Studio and build it there.
 Keep the platform as **AnyCPU** so it loads on ARM64 machines too.
@@ -248,10 +243,6 @@ Select a server or database node in Object Explorer first, then run the command.
 
 **The treemap area is blank.**
 Install or repair the Microsoft Edge WebView2 Runtime.
-
-**Build error MSB4226 (`Microsoft.VsSDK.targets was not found`).**
-You are building the older `SqlDbStat.csproj`, which needs Visual Studio 2022 tools. Use
-`SqlDbStat.Sdk.csproj` (the default for `build-all.ps1`) instead.
 
 ## License
 

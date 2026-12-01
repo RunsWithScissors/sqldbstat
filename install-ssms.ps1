@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Register (or remove) the SQL DbStat extension in SQL Server Management Studio.
+    Register (or remove) the SQL DbStat extension in SQL Server Management Studio 22.
 
 .DESCRIPTION
     SSMS isn't visible to the VSIX installer (which only sees Visual Studio instances),
@@ -10,11 +10,8 @@
 
     Requires an ELEVATED PowerShell (writing under Program Files).
 
-.PARAMETER Version
-    SSMS major version to target (21 or 22). Default 22.
-
 .PARAMETER VsixPath
-    Path to the built .vsix. Defaults to dist\SqlDbStat-ssms<Version>.vsix.
+    Path to the built .vsix. Defaults to dist\SqlDbStat-ssms22.vsix.
 
 .PARAMETER Uninstall
     Remove the extension instead of installing.
@@ -22,13 +19,10 @@
 .EXAMPLE
     # From an elevated PowerShell, after build-all.ps1:
     .\install-ssms.ps1
-    .\install-ssms.ps1 -Version 21
     .\install-ssms.ps1 -Uninstall
-    # (default is SSMS 22)
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('21','22')] [string] $Version = '22',
     [string] $VsixPath,
     [switch] $Uninstall,
     [string] $SsmsIdeDir
@@ -46,10 +40,10 @@ if (-not $isAdmin) {
 
 # --- resolve SSMS IDE + Extensions folders ----------------------------------
 if (-not $SsmsIdeDir) {
-    $SsmsIdeDir = "C:\Program Files\Microsoft SQL Server Management Studio $Version\Release\Common7\IDE"
+    $SsmsIdeDir = "C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE"
 }
 if (-not (Test-Path $SsmsIdeDir)) {
-    throw "SSMS $Version IDE folder not found at '$SsmsIdeDir'. Pass -SsmsIdeDir '<path to ...\Common7\IDE>'."
+    throw "SSMS 22 IDE folder not found at '$SsmsIdeDir'. Pass -SsmsIdeDir '<path to ...\Common7\IDE>'."
 }
 $ssmsExe   = Join-Path $SsmsIdeDir 'Ssms.exe'
 $extRoot   = Join-Path $SsmsIdeDir 'Extensions'
@@ -77,7 +71,7 @@ if ($Uninstall) {
 }
 
 # --- install ----------------------------------------------------------------
-if (-not $VsixPath) { $VsixPath = Join-Path $root "dist\SqlDbStat-ssms$Version.vsix" }
+if (-not $VsixPath) { $VsixPath = Join-Path $root "dist\SqlDbStat-ssms22.vsix" }
 if (-not (Test-Path $VsixPath)) {
     throw "VSIX not found at '$VsixPath'. Build it first (.\build-all.ps1) or pass -VsixPath."
 }
@@ -99,6 +93,6 @@ if (-not (Get-ChildItem -Path $extDir -Filter 'SqlDbStat.pkgdef' -Recurse)) {
 Write-Host "Installed to $extDir" -ForegroundColor Green
 Update-SsmsConfig
 Write-Host ""
-Write-Host "Done. Restart SSMS $Version, then look under:" -ForegroundColor Yellow
+Write-Host "Done. Restart SSMS 22, then look under:" -ForegroundColor Yellow
 Write-Host "  • Tools ▸ SQL DbStat: Analyze Storage…" -ForegroundColor Yellow
 Write-Host "  • right-click a server/database in Object Explorer" -ForegroundColor Yellow
