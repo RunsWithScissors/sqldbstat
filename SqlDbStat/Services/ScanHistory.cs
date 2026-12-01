@@ -31,10 +31,12 @@ namespace SqlDbStat.Services
         public const int KEEP_DAYS = 90;
         public const string ID_FORMAT = "yyyy-MM-dd_HHmmss";
         private const string INDEX_FILE = "index.json";
+        private const string LOCAL_FOLDER = "_local";
 
         // An id is only ever a timestamp. Checking this before touching disk means an id sent
         // by the page can never reach a path outside the server's folder.
-        private static readonly Regex ID_PATTERN = new Regex(@"^\d{4}-\d{2}-\d{2}_\d{6}$", RegexOptions.CultureInvariant);
+        // \z, not $: in .NET, $ also matches just before a trailing newline.
+        private static readonly Regex ID_PATTERN = new Regex(@"^\d{4}-\d{2}-\d{2}_\d{6}\z", RegexOptions.CultureInvariant);
 
         private readonly string _rootFolder;
         private readonly Func<DateTime> _utcNow;
@@ -104,7 +106,7 @@ namespace SqlDbStat.Services
         public bool TryLoad(string server, string id, out string json)
         {
             json = null;
-            if (id == null || !ID_PATTERN.IsMatch(id)) return false;
+            if (!IsValidId(id)) return false;
 
             string path = Path.Combine(ServerFolder(server), id + ".json");
             if (!File.Exists(path)) return false;
@@ -122,11 +124,18 @@ namespace SqlDbStat.Services
             }
         }
 
+        /// <summary>True when the id is exactly a yyyy-MM-dd_HHmmss timestamp.</summary>
+        public static bool IsValidId(string id) => id != null && ID_PATTERN.IsMatch(id);
+
         /// <summary>A server name made safe for a folder: SQLPROD01\INST1 -> SQLPROD01_INST1.</summary>
         public static string ToSafeFolderName(string server)
         {
+            // "." is how many people type the local server; "." or ".." as a folder name would put
+            // scans in (or above) the history root, and a blank name has no folder at all.
+            if (string.IsNullOrWhiteSpace(server) || server.Trim().Trim('.').Length == 0) return LOCAL_FOLDER;
+
             var invalid = new HashSet<char>(Path.GetInvalidFileNameChars()) { '\\', '/', ':' };
-            var chars = (server ?? "unknown").Select(c => invalid.Contains(c) ? '_' : c).ToArray();
+            var chars = server.Select(c => invalid.Contains(c) ? '_' : c).ToArray();
             return new string(chars);
         }
 

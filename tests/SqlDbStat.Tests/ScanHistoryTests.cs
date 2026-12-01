@@ -35,6 +35,29 @@ namespace SqlDbStat.Tests
         [Fact]
         public void SafeFolderName() => Assert.Equal("SQLPROD01_INST1", ScanHistory.ToSafeFolderName(@"SQLPROD01\INST1"));
 
+        [Theory]
+        [InlineData(".")]      // the usual way to type the local server
+        [InlineData("..")]     // must never point above the history folder
+        [InlineData("")]
+        [InlineData("  ")]
+        [InlineData(null)]
+        public void LocalOrBlankServerGetsItsOwnFolder(string server) => Assert.Equal("_local", ScanHistory.ToSafeFolderName(server));
+
+        [Fact]
+        public void DotServerIsSavedInsideItsOwnFolder()
+        {
+            var history = NewHistory();
+            Save(history, Snapshot(".", _now));
+            Assert.False(File.Exists(Path.Combine(_root, "index.json")));
+            Assert.True(File.Exists(Path.Combine(_root, "_local", "index.json")));
+        }
+
+        [Theory]
+        [InlineData("2026-12-01_120000", true)]
+        [InlineData("2026-12-01_120000\n", false)]   // .NET's $ would accept this trailing newline
+        [InlineData("2026-12-01_12000", false)]
+        public void IdCheckIsExact(string id, bool expected) => Assert.Equal(expected, ScanHistory.IsValidId(id));
+
         [Fact]
         public void SaveThenListNewestFirst()
         {

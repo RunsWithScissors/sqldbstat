@@ -92,16 +92,20 @@ namespace SqlDbStat
                 {
                     var root = doc.RootElement;
                     string type = root.TryGetProperty("type", out var t) ? t.GetString() : null;
+                    // History follows the scan on screen, which may be a loaded export of another
+                    // server. ScanHistory makes the name folder-safe, so it can't leave its root.
+                    string server = root.TryGetProperty("server", out var s) && s.ValueKind == JsonValueKind.String
+                        ? s.GetString() : _currentServer;
                     switch (type)
                     {
                         case MESSAGE_EXPORT:
                             SaveExport(root);
                             break;
                         case MESSAGE_LIST_HISTORY:
-                            await SendHistoryListAsync();
+                            await SendHistoryListAsync(server);
                             break;
                         case MESSAGE_LOAD_HISTORY:
-                            await SendBaselineAsync(root.TryGetProperty("id", out var id) ? id.GetString() : null);
+                            await SendBaselineAsync(server, root.TryGetProperty("id", out var id) ? id.GetString() : null);
                             break;
                     }
                 }
@@ -134,18 +138,18 @@ namespace SqlDbStat
             }
         }
 
-        private async Task SendHistoryListAsync()
+        private async Task SendHistoryListAsync(string server)
         {
-            var entries = _currentServer == null
+            var entries = server == null
                 ? new System.Collections.Generic.List<HistoryEntry>()
-                : ScanHistory.Default.List(_currentServer);
+                : ScanHistory.Default.List(server);
             string json = JsonSerializer.Serialize(entries, ScanSnapshot.JSON_OPTIONS);
             await WebView.CoreWebView2.ExecuteScriptAsync($"window.onHostHistory && window.onHostHistory({json})");
         }
 
-        private async Task SendBaselineAsync(string id)
+        private async Task SendBaselineAsync(string server, string id)
         {
-            if (_currentServer != null && ScanHistory.Default.TryLoad(_currentServer, id, out var snapshotJson))
+            if (server != null && ScanHistory.Default.TryLoad(server, id, out var snapshotJson))
             {
                 await WebView.CoreWebView2.ExecuteScriptAsync($"window.onHostBaseline && window.onHostBaseline({snapshotJson})");
                 return;

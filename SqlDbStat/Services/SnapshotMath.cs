@@ -14,6 +14,12 @@ namespace SqlDbStat.Services
 
         public const int LOCK_TIMEOUT_ERROR = 1222;
         public const string LOCK_TIMEOUT_REASON = "Lock wait over 5 s";
+        public const string CONNECTION_LOST_REASON = "Not measured: the connection to the server was lost";
+
+        // Errors that mean "this login can't see index usage anywhere": 229 permission denied on
+        // an object, 297 no permission, 300 VIEW SERVER STATE denied. Anything else (a timeout,
+        // a transient error) only affects the database it happened in.
+        private static readonly HashSet<int> PERMISSION_ERRORS = new HashSet<int> { 229, 297, 300 };
 
         // sys.database_files / sys.master_files count size, growth and max_size in 8 KB pages.
         private const int KB_PER_PAGE = 8;
@@ -101,6 +107,17 @@ namespace SqlDbStat.Services
                     FreeKB = r.GetInt64(5)
                 });
             }
+        }
+
+        /// <summary>True when an error means the login lacks permission (see PERMISSION_ERRORS).</summary>
+        public static bool IsPermissionError(int errorNumber) => PERMISSION_ERRORS.Contains(errorNumber);
+
+        /// <summary>After the connection drops, lists the databases not reached yet as skipped,
+        /// so the scan returns what it measured instead of failing outright.</summary>
+        public static void SkipRemaining(List<DatabaseEntry> databases, IEnumerable<string> remaining)
+        {
+            foreach (string name in remaining)
+                databases.Add(new DatabaseEntry { Name = name, Skipped = CONNECTION_LOST_REASON });
         }
 
         /// <summary>The reason shown for a skipped database.</summary>
