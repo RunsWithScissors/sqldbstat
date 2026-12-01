@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Linq;
@@ -118,6 +119,50 @@ namespace SqlDbStat.Services
         {
             foreach (string name in remaining)
                 databases.Add(new DatabaseEntry { Name = name, Skipped = CONNECTION_LOST_REASON });
+        }
+
+        /// <summary>
+        /// The database name in an Object Explorer URN such as
+        /// Server[@Name='X']/Database[@Name='Bob''s DB']/Table[...], or null if there is none.
+        /// A URN doubles a single quote inside a name, so a plain search for the next quote
+        /// would cut "Bob's DB" short. Text inside quotes is skipped while looking for the
+        /// marker, so a server name can't fake a Database part.
+        /// </summary>
+        public static string DatabaseFromUrn(string urn)
+        {
+            if (string.IsNullOrEmpty(urn)) return null;
+            const string marker = "Database[@Name='";
+            bool inQuote = false;
+            for (int i = 0; i < urn.Length; i++)
+            {
+                if (!inQuote && (i == 0 || urn[i - 1] == '/') &&
+                    string.Compare(urn, i, marker, 0, marker.Length, StringComparison.OrdinalIgnoreCase) == 0)
+                    return ReadQuoted(urn, i + marker.Length);
+                if (urn[i] == '\'') inQuote = !inQuote;
+            }
+            return null;
+        }
+
+        // Reads a quoted URN value starting just after its opening quote. Null if it never closes or is empty.
+        private static string ReadQuoted(string urn, int start)
+        {
+            var name = new System.Text.StringBuilder();
+            for (int i = start; i < urn.Length; i++)
+            {
+                if (urn[i] != '\'')
+                {
+                    name.Append(urn[i]);
+                    continue;
+                }
+                if (i + 1 < urn.Length && urn[i + 1] == '\'')
+                {
+                    name.Append('\'');
+                    i++;
+                    continue;
+                }
+                return name.Length > 0 ? name.ToString() : null;
+            }
+            return null;
         }
 
         /// <summary>The reason shown for a skipped database.</summary>

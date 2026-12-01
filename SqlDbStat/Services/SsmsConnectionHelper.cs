@@ -63,8 +63,10 @@ namespace SqlDbStat.Services
                     csb.Password = conn.Password;
                 }
 
-                // The node's URN tells us whether a specific database was selected.
-                var db = TryGetDatabaseFromUrn(node.UrnPath);
+                // The node's URN tells us whether a specific database was selected. Context
+                // holds the URN with names; UrnPath may hold only node types
+                // ("Server/Database"), so it is the fallback.
+                var db = SnapshotMath.DatabaseFromUrn(node.Context) ?? SnapshotMath.DatabaseFromUrn(node.UrnPath);
                 if (!string.IsNullOrEmpty(db)) csb.InitialCatalog = db;
 
                 return new ConnectionTarget
@@ -79,18 +81,6 @@ namespace SqlDbStat.Services
                 // Object model mismatch on this SSMS build -> caller handles null.
                 return null;
             }
-        }
-
-        // URN looks like: Server[@Name='X']/Database[@Name='Sales']/Table[...]
-        private static string TryGetDatabaseFromUrn(string urn)
-        {
-            if (string.IsNullOrEmpty(urn)) return null;
-            const string marker = "Database[@Name='";
-            int i = urn.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
-            if (i < 0) return null;
-            i += marker.Length;
-            int j = urn.IndexOf('\'', i);
-            return j > i ? urn.Substring(i, j - i) : null;
         }
     }
 }
