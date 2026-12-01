@@ -8,6 +8,7 @@ const compareModels = get('compareModels');
 const checkBaseline = get('checkBaseline');
 const growthBand = get('growthBand');
 const summarizeCompare = get('summarizeCompare');
+const earlierScans = get('earlierScans');
 
 const SNAPSHOT = JSON.parse(fixture('snapshot.json'));
 const BASELINE = JSON.parse(fixture('baseline.json'));
@@ -101,6 +102,34 @@ test('legacy rows refused', () => {
 
 test('malformed refused', () => {
   assert.ok(checkBaseline(current, '{oops').error);
+});
+
+test('baseline without a scan time is refused', () => {
+  const { scannedAtUtc, ...noTime } = BASELINE;
+  assert.ok(checkBaseline(current, noTime).error);
+  assert.ok(checkBaseline(current, { ...BASELINE, scannedAtUtc: 'not a date' }).error);
+});
+
+test('current scan without a scan time cannot be compared', () => {
+  const { scannedAtUtc, ...noTime } = SNAPSHOT;
+  assert.ok(checkBaseline(normalizeInput(noTime), BASELINE).error);
+});
+
+test('7-digit fractional seconds (what C# writes) compare fine', () => {
+  const now = normalizeInput({ ...SNAPSHOT, scannedAtUtc: '2026-12-01T12:00:00.1234567Z' });
+  const ok = checkBaseline(now, { ...BASELINE, scannedAtUtc: '2026-11-01T12:00:00.7654321Z' });
+  assert.equal(ok.error, undefined);
+  assert.equal(compareModels(now, ok.model).days, 30);
+});
+
+test('history list only offers scans older than the one on screen', () => {
+  const list = [
+    { id: 'a', scannedAtUtc: '2026-12-02T08:00:00Z' },        // newer: would be refused
+    { id: 'b', scannedAtUtc: '2026-12-01T12:00:00Z' },        // the scan on screen
+    { id: 'c', scannedAtUtc: '2026-11-01T12:00:00.5Z' },
+    { id: 'd', scannedAtUtc: null }
+  ];
+  assert.deepEqual(plain(earlierScans(list, current).map(e => e.id)), ['c']);
 });
 
 test('no NaN anywhere', () => {

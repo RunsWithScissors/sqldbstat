@@ -91,9 +91,11 @@ You need to be able to connect to each database you want measured and to read it
 (`VIEW DATABASE STATE`). Databases you can't read are skipped, so the rest of the scan
 still finishes.
 
-Three parts also need **`VIEW SERVER STATE`**: drive free space, how long SQL Server has
-been up, and index usage. Without it the scan still works; those parts show as unknown,
-and no index is flagged as never read.
+Some parts also need **`VIEW SERVER STATE`** (on SQL Server 2022 and later, the finer
+`VIEW SERVER PERFORMANCE STATE` also works): drive free space, how long SQL Server has
+been up, and index usage. Depending on the version, a log file's used space
+(`sys.dm_db_log_space_usage`) may need it too. Without it the scan still works; those parts
+show as unknown, and no index is flagged as never read.
 
 ## Requirements
 

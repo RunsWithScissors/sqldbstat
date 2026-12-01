@@ -45,6 +45,25 @@ test('file that cannot grow has no growth flags', () => {
   assert.deepEqual(plain(fileFlags(f, volume('D:\\')).map(x => x.text)), ['Near max size']);
 });
 
+test("a file that can't grow but is mostly empty is not near max", () => {
+  // max_size = 0 makes MaxSizeKB = SizeKB; what matters is how full the file is.
+  const f = { database: 'X', file: 'x', type: 'DATA', drive: null, sizeKB: 1000000, usedKB: 100000,
+              growthKB: null, growthPercent: null, maxSizeKB: 1000000 };
+  assert.deepEqual(plain(fileFlags(f, null)), []);
+});
+
+test("a file that can't grow and is nearly full is near max", () => {
+  const f = { database: 'X', file: 'x', type: 'DATA', drive: null, sizeKB: 1000000, usedKB: 960000,
+              growthKB: null, growthPercent: null, maxSizeKB: 1000000 };
+  assert.deepEqual(plain(fileFlags(f, null).map(x => x.text)), ['Near max size']);
+});
+
+test('used space unknown falls back to file size for near max', () => {
+  const f = { database: 'X', file: 'x', type: 'DATA', drive: null, sizeKB: 1000000, usedKB: null,
+              growthKB: null, growthPercent: null, maxSizeKB: 1000000 };
+  assert.deepEqual(plain(fileFlags(f, null).map(x => x.text)), ['Near max size']);
+});
+
 test('drive levels', () => {
   assert.equal(driveLevel(volume('D:\\')), 'problem');   // 97% used
   assert.equal(driveLevel(volume('L:\\')), 'ok');        // 40% used

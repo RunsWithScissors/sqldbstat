@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using SqlDbStat.Services;
 using Xunit;
 
@@ -84,5 +85,26 @@ namespace SqlDbStat.Tests
 
         [Fact]
         public void OtherReason() => Assert.Equal("no access", SnapshotMath.SkipReason(916, "no access"));
+
+        [Theory]
+        [InlineData(229, true)]    // permission denied on an object
+        [InlineData(297, true)]    // user doesn't have permission
+        [InlineData(300, true)]    // VIEW SERVER STATE permission denied
+        [InlineData(-2, false)]    // command timeout: just this database
+        [InlineData(1222, false)]  // lock timeout: handled by skipping the database
+        [InlineData(4060, false)]
+        public void OnlyPermissionErrorsTurnOffUsageForTheRestOfTheScan(int number, bool expected)
+            => Assert.Equal(expected, SnapshotMath.IsPermissionError(number));
+
+        [Fact]
+        public void LostConnectionSkipsTheRest()
+        {
+            var databases = new List<DatabaseEntry> { new DatabaseEntry { Name = "A" } };
+            SnapshotMath.SkipRemaining(databases, new[] { "B", "C" });
+
+            Assert.Equal(new[] { "A", "B", "C" }, databases.Select(d => d.Name));
+            Assert.Null(databases[0].Skipped);
+            Assert.All(databases.Skip(1), d => Assert.Equal(SnapshotMath.CONNECTION_LOST_REASON, d.Skipped));
+        }
     }
 }
