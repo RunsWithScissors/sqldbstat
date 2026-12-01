@@ -14,8 +14,8 @@ namespace SqlDbStat.Services
     /// declarative .vsct CommandPlacement does NOT reliably reach OE nodes. The proven
     /// community technique (SSMS-Schema-Folders, ssms-object-explorer-menu) is to reach
     /// the OE WinForms TreeView by reflecting the non-public "Tree" property on
-    /// IObjectExplorerService, then hook its context menu. Verified member name against
-    /// SSMS 21.6.17; if a future build renames it, the probe below degrades to a no-op
+    /// IObjectExplorerService, then hook its context menu. Works on SSMS 22.12; if a
+    /// future build renames the member, the probe below degrades to a no-op
     /// (the Tools-menu command still works).
     /// </summary>
     public sealed class ObjectExplorerMenuInjector
