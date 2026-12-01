@@ -31,6 +31,9 @@ TestResults/
 tests/page/out/
 .superpowers/
 *.log
+
+# Design notes and build plans; kept on the author's machine only
+docs/superpowers/
 *.binlog
 
 # OS files
