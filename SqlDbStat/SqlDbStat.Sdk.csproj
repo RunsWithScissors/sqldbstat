@@ -1,0 +1,84 @@
+<Project Sdk="CodingWithCalvin.VsixSdk/0.4.0">
+  <!--
+    SDK-STYLE VSIX project — builds natively in Visual Studio 2026 (v18) and 2022 (v17).
+    Auto-restores (no `-restore` dance) and does NOT hand-import the VS SDK targets, so
+    the MSB4226 "$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets was not found" load error
+    can't happen. Compiled against the 17.x VS SDK: SSMS 21 runs on the v17 shell, and
+    SSMS 22 runs on the v18 shell, which still loads v17 extensions.
+
+    The SDK auto-includes: **/*.cs, *.xaml (via UseWPF), source.extension.vsixmanifest,
+    and *.vsct — so no explicit Compile/Page/VSCTCompile/None items are needed.
+
+    Build (both are equivalent to the legacy project's outputs):
+      msbuild SqlDbStat\SqlDbStat.Sdk.csproj /p:Configuration=Release /p:SsmsVersion=21
+      msbuild SqlDbStat\SqlDbStat.Sdk.csproj /p:Configuration=Release /p:SsmsVersion=22
+    or:  .\build-all.ps1 -Sdk
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <RootNamespace>SqlDbStat</RootNamespace>
+    <AssemblyName>SqlDbStat</AssemblyName>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- AnyCPU so the assembly loads under the ARM64 CLR that hosts SSMS on ARM too. -->
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <LangVersion>latest</LangVersion>
+
+    <!-- DUAL TARGET: build for SSMS 22 (default) or 21 via /p:SsmsVersion=NN. -->
+    <SsmsVersion Condition="'$(SsmsVersion)' == ''">22</SsmsVersion>
+    <DefineConstants>$(DefineConstants);SSMS$(SsmsVersion)</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Per-version SSMS IDE folders (override with /p:Ssms21Dir=… if installed elsewhere). -->
+    <Ssms21Dir Condition="'$(Ssms21Dir)' == ''">C:\Program Files\Microsoft SQL Server Management Studio 21\Release\Common7\IDE\</Ssms21Dir>
+    <Ssms22Dir Condition="'$(Ssms22Dir)' == ''">C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\</Ssms22Dir>
+    <SsmsInstallDir Condition="'$(SsmsVersion)' == '22'">$(Ssms22Dir)</SsmsInstallDir>
+    <SsmsInstallDir Condition="'$(SsmsVersion)' == '21'">$(Ssms21Dir)</SsmsInstallDir>
+  </PropertyGroup>
+
+  <Target Name="CheckSsmsInstall" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(SsmsInstallDir)')"
+           Text="SSMS $(SsmsVersion) not found at '$(SsmsInstallDir)'. Install it, or pass /p:Ssms$(SsmsVersion)Dir=&lt;path to ...\Common7\IDE\&gt;." />
+  </Target>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="17.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.*" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="System.Text.Json" Version="9.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SSMS object model (not on NuGet); referenced from the install, never shipped.
+         IObjectExplorerService / INodeInformation live in SqlWorkbench.Interfaces.
+         SSMS 22 no longer ships Microsoft.SqlServer.Management.UI.VSIntegration.dll,
+         so that reference is SSMS 21 only. -->
+    <Reference Include="Microsoft.SqlServer.Management.UI.VSIntegration" Condition="'$(SsmsVersion)' == '21'">
+      <HintPath>$(SsmsInstallDir)Microsoft.SqlServer.Management.UI.VSIntegration.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SqlWorkbench.Interfaces">
+      <HintPath>$(SsmsInstallDir)SqlWorkbench.Interfaces.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.SqlServer.ConnectionInfo">
+      <HintPath>$(SsmsInstallDir)Microsoft.SqlServer.ConnectionInfo.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- MenuCommandService (base of OleMenuCommandService, for .AddCommand) lives in
+         System.Design; UseWindowsForms covers System.Windows.Forms/System.Drawing. -->
+    <Reference Include="System.Design" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Treemap page is embedded and extracted at runtime (see TreemapControl). -->
+    <EmbeddedResource Include="Resources\sql-dbstat.html" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reference VSIX project file for SSMS 21 (Visual Studio 2022 shell).
+
+  NOTE: VSIX projects use the legacy project system. If Visual Studio complains,
+  the most reliable path is: create a fresh "VSIX Project (C#)" via the VS2022
+  "Visual Studio extension development" workload, then add the .cs / .xaml / .vsct /
+  .html files from this folder. Use this file as a reference for the references,
+  build settings, and embedded-resource wiring below.
+
+  Set SsmsInstallDir to your machine's SSMS 21 IDE folder before building.
+-->
+<Project ToolsVersion="17.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props"
+          Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <!-- AnyCPU is REQUIRED so the assembly loads under the ARM64 CLR too (see README). -->
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ProjectGuid>{7A1B2C3D-4E5F-4A6B-8C9D-0E1F2A3B4C5D}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <RootNamespace>SqlDbStat</RootNamespace>
+    <AssemblyName>SqlDbStat</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <UseWPF>true</UseWPF>
+    <GeneratePkgDefFile>true</GeneratePkgDefFile>
+    <IncludeAssemblyInVSIXContainer>true</IncludeAssemblyInVSIXContainer>
+    <IncludeDebugSymbolsInVSIXContainer>false</IncludeDebugSymbolsInVSIXContainer>
+    <CreateVsixContainer>true</CreateVsixContainer>
+    <DeployExtension>false</DeployExtension>
+
+    <!-- ============================================================
+         DUAL TARGET: build for SSMS 21 (default) or SSMS 22.
+           msbuild SqlDbStat.csproj /p:Configuration=Release /p:SsmsVersion=21
+           msbuild SqlDbStat.csproj /p:Configuration=Release /p:SsmsVersion=22
+         Or run build-all.ps1 to produce both named .vsix files in dist\.
+         SSMS 21 runs on the VS 2022 (17.x) shell and SSMS 22 on the VS 2026
+         (18.x) shell; the manifest targets both. Only the referenced SSMS
+         assemblies differ, which is what SsmsVersion switches below.
+         ============================================================ -->
+    <SsmsVersion Condition="'$(SsmsVersion)' == ''">22</SsmsVersion>
+    <DefineConstants>$(DefineConstants);SSMS$(SsmsVersion)</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- Per-version SSMS IDE folders. Adjust the drive/path if you installed elsewhere. -->
+    <Ssms21Dir Condition="'$(Ssms21Dir)' == ''">C:\Program Files\Microsoft SQL Server Management Studio 21\Release\Common7\IDE\</Ssms21Dir>
+    <Ssms22Dir Condition="'$(Ssms22Dir)' == ''">C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\</Ssms22Dir>
+    <SsmsInstallDir Condition="'$(SsmsVersion)' == '22'">$(Ssms22Dir)</SsmsInstallDir>
+    <SsmsInstallDir Condition="'$(SsmsVersion)' == '21'">$(Ssms21Dir)</SsmsInstallDir>
+  </PropertyGroup>
+
+  <!-- Fail early with a clear message if the chosen SSMS version isn't installed
+       (its reference assemblies wouldn't resolve). -->
+  <Target Name="CheckSsmsInstall" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(SsmsInstallDir)')"
+           Text="SSMS $(SsmsVersion) not found at '$(SsmsInstallDir)'. Install it, or pass /p:Ssms$(SsmsVersion)Dir=&lt;path to ...\Common7\IDE\&gt;." />
+  </Target>
+
+  <ItemGroup>
+    <!-- VS SDK / shell -->
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="17.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.*" ExcludeAssets="runtime" />
+
+    <!-- WebView2 host + SQL client (both ship inside the VSIX) -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="System.Text.Json" Version="9.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      SSMS object model (NOT on NuGet). Reference straight from the SSMS install.
+      CopyLocal=false: these are already present in SSMS at runtime; don't ship them.
+      SSMS 22 no longer ships Microsoft.SqlServer.Management.UI.VSIntegration.dll
+      (the OE types are in SqlWorkbench.Interfaces), so that reference is SSMS 21 only.
+    -->
+    <Reference Include="Microsoft.SqlServer.Management.UI.VSIntegration" Condition="'$(SsmsVersion)' == '21'">
+      <HintPath>$(SsmsInstallDir)Microsoft.SqlServer.Management.UI.VSIntegration.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SqlWorkbench.Interfaces">
+      <HintPath>$(SsmsInstallDir)SqlWorkbench.Interfaces.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Microsoft.SqlServer.ConnectionInfo">
+      <HintPath>$(SsmsInstallDir)Microsoft.SqlServer.ConnectionInfo.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="SqlDbStatPackage.cs" />
+    <Compile Include="Commands\ShowTreemapCommand.cs" />
+    <Compile Include="TreemapToolWindow.cs" />
+    <Compile Include="TreemapControl.xaml.cs">
+      <DependentUpon>TreemapControl.xaml</DependentUpon>
+    </Compile>
+    <Compile Include="Services\SizeInfo.cs" />
+    <Compile Include="Services\SizeCollector.cs" />
+    <Compile Include="Services\SsmsConnectionHelper.cs" />
+    <Compile Include="Services\ObjectExplorerMenuInjector.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- ObjectExplorerMenuInjector hooks the OE WinForms TreeView. -->
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <!-- MenuCommandService (base of OleMenuCommandService, for .AddCommand) lives here. -->
+    <Reference Include="System.Design" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Page Include="TreemapControl.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+  </ItemGroup>
+
+  <ItemGroup>
+    <VSCTCompile Include="SqlDbStatPackage.vsct">
+      <ResourceName>Menus.ctmenu</ResourceName>
+    </VSCTCompile>
+    <None Include="source.extension.vsixmanifest">
+      <SubType>Designer</SubType>
+    </None>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The treemap page is embedded and extracted at runtime (see TreemapControl). -->
+    <EmbeddedResource Include="Resources\sql-dbstat.html" />
+    <None Include="Resources\sqlserver_size_collector.sql" />
+    <!-- Command icon, compiled into the ctmenu resource by the VSCT compiler (href in the .vsct). -->
+    <Content Include="Resources\Treemap.png">
+      <IncludeInVSIX>false</IncludeInVSIX>
+    </Content>
+    <None Include="Resources\Treemap32.png" />
+    <None Include="Resources\Treemap.ico" />
+  </ItemGroup>
+
+  <!-- After `-restore`, the Microsoft.VSSDK.BuildTools package redirects $(VSToolsPath)
+       into itself and this import resolves. The Exists() guard prevents a hard MSB4226
+       if a stale/newer $(VSToolsPath) (e.g. VS 2026 v18.0) is in play before restore. -->
+  <Import Project="$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets" Condition="Exists('$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets')" />
+</Project>

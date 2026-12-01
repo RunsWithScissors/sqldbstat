@@ -1,0 +1,27 @@
+{
+  "formatVersion": 2,
+  "server": "TESTSRV\\INST1",
+  "scope": "instance",
+  "scannedAtUtc": "2026-11-01T12:00:00Z",
+  "sqlServerStartUtc": "2026-10-21T00:00:00Z",
+  "databases": [
+    { "name": "Sales" },
+    { "name": "Ops" }
+  ],
+  "tables": [
+    { "database": "Sales", "schema": "dbo", "table": "Orders", "rows": 1000000, "emptyKB": 0,
+      "indexes": [ { "indexId": 1, "name": "PK_Orders", "type": "CLUSTERED", "isUnique": true, "usedKB": 2000000,
+                     "seeks": 10, "scans": 1, "lookups": 0, "reads": 11, "writes": 300 } ] },
+    { "database": "Sales", "schema": "dbo", "table": "Customers", "rows": 120000, "emptyKB": 0,
+      "indexes": [ { "indexId": 0, "name": null, "type": "HEAP", "isUnique": false, "usedKB": 800000,
+                     "seeks": 0, "scans": 5, "lookups": 0, "reads": 5, "writes": 20 } ] },
+    { "database": "Sales", "schema": "dbo", "table": "OldStuff", "rows": 400, "emptyKB": 0,
+      "indexes": [ { "indexId": 1, "name": "PK_OldStuff", "type": "CLUSTERED", "isUnique": true, "usedKB": 120000,
+                     "seeks": 0, "scans": 0, "lookups": 0, "reads": 0, "writes": 0 } ] },
+    { "database": "Ops", "schema": "dbo", "table": "Jobs", "rows": 0, "emptyKB": 0,
+      "indexes": [ { "indexId": 1, "name": "PK_Jobs", "type": "CLUSTERED", "isUnique": true, "usedKB": 0,
+                     "seeks": 0, "scans": 0, "lookups": 0, "reads": 0, "writes": 0 } ] }
+  ],
+  "files": [],
+  "volumes": []
+}

@@ -1,0 +1,68 @@
+{
+  "formatVersion": 2,
+  "server": "TESTSRV\\INST1",
+  "scope": "instance",
+  "scannedAtUtc": "2026-12-01T12:00:00Z",
+  "sqlServerStartUtc": "2026-10-21T00:00:00Z",
+  "databases": [
+    { "name": "Sales" },
+    { "name": "Ops" },
+    { "name": "Ben's <DB>" },
+    { "name": "LegacyEDI", "skipped": "Lock wait over 5 s" }
+  ],
+  "tables": [
+    { "database": "Sales", "schema": "dbo", "table": "Orders", "rows": 1200000, "emptyKB": 40000,
+      "indexes": [
+        { "indexId": 1, "name": "PK_Orders", "type": "CLUSTERED", "isUnique": true, "usedKB": 2000000, "emptyKB": 30000,
+          "seeks": 40, "scans": 10, "lookups": 0, "reads": 50, "writes": 900 },
+        { "indexId": 2, "name": "IX_Orders_Date", "type": "NONCLUSTERED", "isUnique": false, "usedKB": 300000, "emptyKB": 10000,
+          "seeks": 0, "scans": 0, "lookups": 0, "reads": 0, "writes": 900 },
+        { "indexId": 3, "name": "UX_Orders_Num", "type": "NONCLUSTERED", "isUnique": true, "usedKB": 200000,
+          "seeks": 0, "scans": 0, "lookups": 0, "reads": 0, "writes": 900 },
+        { "indexId": 4, "name": "IX_Orders_Small", "type": "NONCLUSTERED", "isUnique": false, "usedKB": 50000,
+          "seeks": 0, "scans": 0, "lookups": 0, "reads": 0, "writes": 900 },
+        { "indexId": 5, "name": "IX_Orders_Cust", "type": "NONCLUSTERED", "isUnique": false, "usedKB": 150000,
+          "seeks": null, "scans": null, "lookups": null, "reads": null, "writes": null }
+      ] },
+    { "database": "Sales", "schema": "dbo", "table": "Customers", "rows": 90000, "emptyKB": 0,
+      "indexes": [
+        { "indexId": 0, "name": null, "type": "HEAP", "isUnique": false, "usedKB": 500000,
+          "seeks": 0, "scans": 12, "lookups": 0, "reads": 12, "writes": 40 }
+      ] },
+    { "database": "Sales", "schema": "dbo", "table": "NewThing", "rows": 100, "emptyKB": 0,
+      "indexes": [
+        { "indexId": 1, "name": "PK_NewThing", "type": "CLUSTERED", "isUnique": true, "usedKB": 10000,
+          "seeks": 5, "scans": 0, "lookups": 0, "reads": 5, "writes": 100 }
+      ] },
+    { "database": "Ops", "schema": "dbo", "table": "Jobs", "rows": 5000, "emptyKB": 0,
+      "indexes": [
+        { "indexId": 1, "name": "PK_Jobs", "type": "CLUSTERED", "isUnique": true, "usedKB": 80000,
+          "seeks": 300, "scans": 2, "lookups": 0, "reads": 302, "writes": 5000 }
+      ] },
+    { "database": "Ben's <DB>", "schema": "dbo", "table": "<b>x</b>", "rows": 3, "emptyKB": 8,
+      "indexes": [
+        { "indexId": 1, "name": "PK_x", "type": "CLUSTERED", "isUnique": true, "usedKB": 16,
+          "seeks": 1, "scans": 0, "lookups": 0, "reads": 1, "writes": 3 },
+        { "indexId": 2, "name": "IX_<i>y</i>", "type": "NONCLUSTERED", "isUnique": false, "usedKB": 8,
+          "seeks": 0, "scans": 0, "lookups": 0, "reads": 0, "writes": 3 }
+      ] }
+  ],
+  "files": [
+    { "database": "Sales", "file": "Sales_data", "type": "DATA", "drive": "D:\\", "sizeKB": 4000000, "usedKB": 3900000,
+      "growthKB": null, "growthPercent": 10, "maxSizeKB": null },
+    { "database": "Sales", "file": "Sales_log", "type": "LOG", "drive": "L:\\", "sizeKB": 2000000, "usedKB": 50000,
+      "growthKB": 524288, "growthPercent": null, "maxSizeKB": null },
+    { "database": "Ops", "file": "Ops_data", "type": "DATA", "drive": "D:\\", "sizeKB": 990000, "usedKB": 900000,
+      "growthKB": 1024, "growthPercent": null, "maxSizeKB": 1000000 },
+    { "database": "Ops", "file": "Ops_log", "type": "LOG", "drive": "L:\\", "sizeKB": 100000, "usedKB": 96000,
+      "growthKB": 65536, "growthPercent": null, "maxSizeKB": null },
+    { "database": "LegacyEDI", "file": "EDI_data", "type": "DATA", "drive": "Z:\\", "sizeKB": 50000, "usedKB": null,
+      "growthKB": 65536, "growthPercent": null, "maxSizeKB": null },
+    { "database": "Ben's <DB>", "file": "<b>bens</b>_data", "type": "DATA", "drive": null, "sizeKB": 8192, "usedKB": 24,
+      "growthKB": 65536, "growthPercent": null, "maxSizeKB": null }
+  ],
+  "volumes": [
+    { "drive": "D:\\", "label": "Data", "totalKB": 10000000, "freeKB": 300000 },
+    { "drive": "L:\\", "label": "Logs", "totalKB": 5000000, "freeKB": 3000000 }
+  ]
+}
