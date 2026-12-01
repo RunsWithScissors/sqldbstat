@@ -1,0 +1,39 @@
+# Build output
+bin/
+obj/
+[Dd]ebug/
+[Rr]elease/
+*.vsix
+
+# Packaged builds from build-all.ps1 (publish these as GitHub Releases instead)
+dist/
+
+# Source-generator output written by CodingWithCalvin.VsixSdk on every build
+SqlDbStat/Generated/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userprefs
+*.rsuser
+*.DotSettings.user
+
+# NuGet
+packages/
+*.nupkg
+project.lock.json
+
+# Test and tool output
+TestResults/
+tests/page/out/
+.superpowers/
+*.log
+*.binlog
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store

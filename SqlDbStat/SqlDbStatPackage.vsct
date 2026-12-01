@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<CommandTable xmlns="http://schemas.microsoft.com/VisualStudio/2005-10-18/CommandTable"
+              xmlns:xs="http://www.w3.org/2001/XMLSchema">
+
+  <Extern href="stdidcmd.h"/>
+  <Extern href="vsshlids.h"/>
+
+  <Commands package="guidSqlDbStatPackage">
+
+    <Groups>
+      <!-- A group on the Tools menu -->
+      <Group guid="guidSqlDbStatCmdSet" id="ToolsMenuGroup" priority="0x0600">
+        <Parent guid="guidSHLMainMenu" id="IDM_VS_MENU_TOOLS"/>
+      </Group>
+    </Groups>
+
+    <Buttons>
+      <Button guid="guidSqlDbStatCmdSet" id="ShowTreemapCommandId" priority="0x0100" type="Button">
+        <Parent guid="guidSqlDbStatCmdSet" id="ToolsMenuGroup"/>
+        <Icon guid="guidImages" id="bmpTreemap" />
+        <Strings>
+          <ButtonText>SQL DbStat: Analyze Storage…</ButtonText>
+        </Strings>
+      </Button>
+    </Buttons>
+
+    <Bitmaps>
+      <!-- 16x16 PNG (with alpha). usedList names each icon slot in order. -->
+      <Bitmap guid="guidImages" href="Resources\Treemap.png" usedList="bmpTreemap" />
+    </Bitmaps>
+  </Commands>
+
+  <!--
+    OBJECT EXPLORER CONTEXT MENU:
+    SSMS builds OE context menus dynamically, so a declarative CommandPlacement does
+    NOT reliably reach server/database nodes. The right-click entry is added
+    programmatically instead — see Services/ObjectExplorerMenuInjector.cs. The Tools
+    menu button above is the always-available fallback.
+  -->
+
+  <Symbols>
+    <GuidSymbol name="guidSqlDbStatPackage" value="{a1b2c3d4-e5f6-47a8-b9c0-d1e2f3a4b5c6}" />
+    <GuidSymbol name="guidSqlDbStatCmdSet" value="{f7e6d5c4-b3a2-4190-8f7e-6d5c4b3a2190}">
+      <IDSymbol name="ToolsMenuGroup" value="0x1020" />
+      <IDSymbol name="ShowTreemapCommandId" value="0x0100" />
+    </GuidSymbol>
+    <GuidSymbol name="guidImages" value="{c3d4e5f6-a7b8-49c0-91d2-e3f4a5b6c7d8}">
+      <IDSymbol name="bmpTreemap" value="1" />
+    </GuidSymbol>
+  </Symbols>
+</CommandTable>

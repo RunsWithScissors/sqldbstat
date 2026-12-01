@@ -1,0 +1,27 @@
+<UserControl x:Class="SqlDbStat.TreemapControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             Background="#17202A">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- Flat dark strip above the page (Midnight Blue shades, Silver text). -->
+    <DockPanel Grid.Row="0" Background="#1C2833" LastChildFill="False">
+      <Button x:Name="RefreshButton" Content="Analyze current connection"
+              DockPanel.Dock="Left" Margin="6" Padding="10,4" Click="RefreshButton_Click"/>
+      <TextBlock x:Name="StatusText" DockPanel.Dock="Left" Margin="6,0,0,0"
+                 VerticalAlignment="Center" Foreground="#BDC3C7"
+                 Text="Select a server or database in Object Explorer, then click Analyze."/>
+      <!-- Shown only when databases were skipped; the tooltip lists each one and why. -->
+      <TextBlock x:Name="SkippedText" DockPanel.Dock="Left" Margin="10,0,0,0"
+                 VerticalAlignment="Center" Foreground="#F39C12" TextDecorations="Underline"
+                 Cursor="Help" Visibility="Collapsed" ToolTipService.ShowDuration="60000"/>
+    </DockPanel>
+
+    <wv2:WebView2 x:Name="WebView" Grid.Row="1"/>
+  </Grid>
+</UserControl>

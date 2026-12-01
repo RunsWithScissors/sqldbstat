@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Unit tests for the parts of SQL DbStat that don't need SSMS or SQL Server.
+    The source files are linked, not referenced through the VSIX project, so the
+    SSMS assemblies and VS SDK never come into the test run.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+    <!-- Same version as the extension, so the linked code runs against what ships. -->
+    <PackageReference Include="System.Text.Json" Version="9.0.12" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\SqlDbStat\Services\ScanSnapshot.cs" Link="Linked\ScanSnapshot.cs" />
+    <Compile Include="..\..\SqlDbStat\Services\SnapshotMath.cs" Link="Linked\SnapshotMath.cs" />
+    <Compile Include="..\..\SqlDbStat\Services\ScanHistory.cs" Link="Linked\ScanHistory.cs" />
+  </ItemGroup>
+</Project>
