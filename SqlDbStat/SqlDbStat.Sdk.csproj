@@ -1,18 +1,17 @@
 <Project Sdk="CodingWithCalvin.VsixSdk/0.4.0">
   <!--
-    SDK-STYLE VSIX project — builds natively in Visual Studio 2026 (v18) and 2022 (v17).
-    Auto-restores (no `-restore` dance) and does NOT hand-import the VS SDK targets, so
-    the MSB4226 "$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets was not found" load error
-    can't happen. Compiled against the 17.x VS SDK: SSMS 21 runs on the v17 shell, and
-    SSMS 22 runs on the v18 shell, which still loads v17 extensions.
+    SDK-style VSIX project for SSMS 22. Builds in Visual Studio 2022 (v17) or 2026 (v18).
+    Auto-restores and does NOT hand-import the VS SDK targets, so the MSB4226
+    "$(VSToolsPath)\VSSDK\Microsoft.VsSDK.targets was not found" load error can't happen.
+    Compiled against the 17.x VS SDK; SSMS 22 runs on the v18 shell, which still loads
+    v17 extensions.
 
     The SDK auto-includes: **/*.cs, *.xaml (via UseWPF), source.extension.vsixmanifest,
     and *.vsct — so no explicit Compile/Page/VSCTCompile/None items are needed.
 
-    Build (both are equivalent to the legacy project's outputs):
-      msbuild SqlDbStat\SqlDbStat.Sdk.csproj /p:Configuration=Release /p:SsmsVersion=21
-      msbuild SqlDbStat\SqlDbStat.Sdk.csproj /p:Configuration=Release /p:SsmsVersion=22
-    or:  .\build-all.ps1 -Sdk
+    Build:
+      msbuild SqlDbStat\SqlDbStat.Sdk.csproj -restore /p:Configuration=Release
+    or:  .\build-all.ps1
   -->
 
   <PropertyGroup>
@@ -24,23 +23,17 @@
     <!-- AnyCPU so the assembly loads under the ARM64 CLR that hosts SSMS on ARM too. -->
     <PlatformTarget>AnyCPU</PlatformTarget>
     <LangVersion>latest</LangVersion>
-
-    <!-- DUAL TARGET: build for SSMS 22 (default) or 21 via /p:SsmsVersion=NN. -->
-    <SsmsVersion Condition="'$(SsmsVersion)' == ''">22</SsmsVersion>
-    <DefineConstants>$(DefineConstants);SSMS$(SsmsVersion)</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup>
-    <!-- Per-version SSMS IDE folders (override with /p:Ssms21Dir=… if installed elsewhere). -->
-    <Ssms21Dir Condition="'$(Ssms21Dir)' == ''">C:\Program Files\Microsoft SQL Server Management Studio 21\Release\Common7\IDE\</Ssms21Dir>
+    <!-- SSMS 22 IDE folder (override with /p:Ssms22Dir=… if installed elsewhere). -->
     <Ssms22Dir Condition="'$(Ssms22Dir)' == ''">C:\Program Files\Microsoft SQL Server Management Studio 22\Release\Common7\IDE\</Ssms22Dir>
-    <SsmsInstallDir Condition="'$(SsmsVersion)' == '22'">$(Ssms22Dir)</SsmsInstallDir>
-    <SsmsInstallDir Condition="'$(SsmsVersion)' == '21'">$(Ssms21Dir)</SsmsInstallDir>
+    <SsmsInstallDir>$(Ssms22Dir)</SsmsInstallDir>
   </PropertyGroup>
 
   <Target Name="CheckSsmsInstall" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(SsmsInstallDir)')"
-           Text="SSMS $(SsmsVersion) not found at '$(SsmsInstallDir)'. Install it, or pass /p:Ssms$(SsmsVersion)Dir=&lt;path to ...\Common7\IDE\&gt;." />
+           Text="SSMS 22 not found at '$(SsmsInstallDir)'. Install it, or pass /p:Ssms22Dir=&lt;path to ...\Common7\IDE\&gt;." />
   </Target>
 
   <ItemGroup>
@@ -53,13 +46,7 @@
 
   <ItemGroup>
     <!-- SSMS object model (not on NuGet); referenced from the install, never shipped.
-         IObjectExplorerService / INodeInformation live in SqlWorkbench.Interfaces.
-         SSMS 22 no longer ships Microsoft.SqlServer.Management.UI.VSIntegration.dll,
-         so that reference is SSMS 21 only. -->
-    <Reference Include="Microsoft.SqlServer.Management.UI.VSIntegration" Condition="'$(SsmsVersion)' == '21'">
-      <HintPath>$(SsmsInstallDir)Microsoft.SqlServer.Management.UI.VSIntegration.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
+         IObjectExplorerService / INodeInformation live in SqlWorkbench.Interfaces. -->
     <Reference Include="SqlWorkbench.Interfaces">
       <HintPath>$(SsmsInstallDir)SqlWorkbench.Interfaces.dll</HintPath>
       <Private>false</Private>

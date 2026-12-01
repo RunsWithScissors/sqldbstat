@@ -11,16 +11,15 @@
 
   <Installation>
     <!--
-      SSMS 21 runs on the Visual Studio 2022 (17.x) shell; SSMS 22 runs on the
-      Visual Studio 2026 (18.x) shell. The Community range covers both shells.
-      The Ssms target matches what SSMS 22's own extensions declare.
+      SSMS 22 only. It runs on the Visual Studio 2026 (18.x) shell and reports its
+      own product version as 22.x.
       Extensions in SSMS are NOT officially supported by Microsoft; install with
       install-ssms.ps1, which drops the VSIX contents into SSMS's Extensions folder.
     -->
-    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[17.0,19.0)">
+    <InstallationTarget Id="Microsoft.VisualStudio.Community" Version="[18.0,19.0)">
       <ProductArchitecture>amd64</ProductArchitecture>
     </InstallationTarget>
-    <InstallationTarget Id="Microsoft.VisualStudio.Ssms" Version="[21.0,)">
+    <InstallationTarget Id="Microsoft.VisualStudio.Ssms" Version="[22.0,)">
       <ProductArchitecture>amd64</ProductArchitecture>
     </InstallationTarget>
   </Installation>
@@ -32,7 +31,7 @@
 
   <Prerequisites>
     <Prerequisite Id="Microsoft.VisualStudio.Component.CoreEditor"
-                  Version="[17.0,19.0)" DisplayName="Visual Studio core editor" />
+                  Version="[18.0,19.0)" DisplayName="Visual Studio core editor" />
   </Prerequisites>
 
   <Assets>
